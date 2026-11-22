@@ -402,12 +402,29 @@ async function call(params){
   if(!r.ok||!j)throw new Error(txt||("Error "+r.status));
   return j;
 }
-function track(type,item){try{fetch(API,{method:"POST",keepalive:true,body:new URLSearchParams({t:token,dev:DEV,a:"track",type,item:String(item||"").slice(0,190)})});}catch(e){}}
+function track(type,item){if(window.hubTrack)return window.hubTrack(type,item);try{fetch(API,{method:"POST",keepalive:true,body:new URLSearchParams({t:token,dev:DEV,a:"track",type,item:String(item||"").slice(0,190)})});}catch(e){}}
 function fileExt(name){const m=String(name||"").match(/\.([a-z0-9]+)$/i);return m?m[1].toUpperCase():"";}
 
 let D=null;
+/* Hub data is kept for 3 minutes so reopening or reloading the hub doesn't call Make again (each load costs credits).
+   Any action that changes something clears it (track.js), and refresh(true) always fetches fresh data. */
+const HUB_CACHE="evoila_hub_cache",HUB_TTL=3*60*1000;let HUB_INFLIGHT=null;
+/* Read-only side calls (meetings, stock picks, usage) reuse a copy for 3 minutes like the hub data, so reloads don't
+   spend Make credits. Any other call that changes something clears every saved copy. */
+function hubCacheClear(){try{Object.keys(localStorage).forEach(k=>{if(k.indexOf("evoila_hub_cache")===0)localStorage.removeItem(k);});}catch(e){}}
+(function(){const of=window.fetch,RO={meetings:1,picks:1,usage:1},SKIP={hub:1,track:1,trackb:1,quotes:1,plansrc:1};
+  window.fetch=function(url,opts){
+    try{const b=opts&&opts.body;if(b instanceof URLSearchParams&&/hook\.us2\.make\.com/.test(String(url))){const a=b.get("a");
+      if(RO[a]){const k="evoila_hub_cache:"+String(url).slice(-8)+":"+b.toString();
+        try{const c=JSON.parse(localStorage.getItem(k)||"null");if(c&&Date.now()-c.at<HUB_TTL)return Promise.resolve(new Response(c.body,{status:200,headers:{"Content-Type":"application/json"}}));}catch(e){}
+        return of(url,opts).then(r=>{if(r.ok)r.clone().text().then(t=>{try{localStorage.setItem(k,JSON.stringify({at:Date.now(),body:t}));}catch(e){}});return r;});}
+      if(!SKIP[a])hubCacheClear();}}catch(e){}
+    return of(url,opts);};})();
+function cacheGet(){try{const c=JSON.parse(localStorage.getItem(HUB_CACHE)||"null");if(c&&c.tk===token&&Date.now()-c.at<HUB_TTL){c.d._at=c.at;return c.d;}}catch(e){}return null;}
+function cacheSet(d){try{localStorage.setItem(HUB_CACHE,JSON.stringify({tk:token,at:Date.now(),d}));}catch(e){}}
+function hubLoad(again){if(HUB_INFLIGHT)return HUB_INFLIGHT;HUB_INFLIGHT=call({a:"hub",page:again?"Hub (refresh)":"Hub"}).finally(()=>{HUB_INFLIGHT=null;});return HUB_INFLIGHT;}
 async function refresh(again){
-  try{D=await call({a:"hub",page:again?"Hub (refresh)":"Hub"});render();}
+  try{const c=again?null:cacheGet();if(c){D=c;render();if(window.hubTrack)hubTrack("Visit","Hub (saved copy)");return;}D=await hubLoad(again);cacheSet(D);render();}
   catch(e){
     if(e.message==="auth"){store("evoila_hub");$("#who").textContent="Not signed in";$("#app").innerHTML="";flash("This link isn't recognized. Use the personal link Kevin sent you.","err");return;}
     $("#app").innerHTML="";flash("Couldn't load the hub just now. Refresh in a minute; if it keeps happening, tell Kevin.","err");
@@ -557,7 +574,9 @@ function owes(){
 let SRC=null;
 function srcEl(id,tag){const e=el(tag||"p","src");e.dataset.src=id;if(SRC&&SRC[id])e.textContent="From: "+SRC[id];return e;}
 function loadSources(){
-  if(SRC){return;}
+  /* Source now comes with the hub data (no separate Hub Actions call) */
+  SRC={};(D.plan||[]).forEach(r=>{if(r.fields&&r.fields.Source)SRC[r.id]=r.fields.Source;});
+  return;
   fetch(ACT,{method:"POST",body:new URLSearchParams({t:token,a:"plansrc",dev:DEV})}).then(r=>r.json()).then(j=>{SRC={};(j.plan||[]).forEach(r=>{if(r.fields&&r.fields.Source)SRC[r.id]=r.fields.Source;});
     document.querySelectorAll("[data-src]").forEach(e=>{const v=SRC[e.dataset.src];if(v)e.textContent="From: "+v;});}).catch(()=>{});
 }

@@ -164,7 +164,7 @@ async function call(params,url){
   return txt;
 }
 async function callJSON(params){const t=await call(params);try{return JSON.parse(t)}catch(e){throw new Error(t==="Accepted"?"notyours":t)}}
-function track(item){try{fetch(API,{method:"POST",keepalive:true,body:new URLSearchParams({t:token,dev:DEV,a:"track",type:"Deck review",item:item})});}catch(e){}}
+function track(item){if(window.hubTrack)return window.hubTrack("Deck review",item);try{fetch(API,{method:"POST",keepalive:true,body:new URLSearchParams({t:token,dev:DEV,a:"track",type:"Deck review",item:item})});}catch(e){}}
 
 let F=null,ME="",TEXT=[],ST={slides:{}},saveTimer=null,pollTimer=null;
 const LNAME={auto:"Auto: let us pick",statement:"Big statement",bullets:"Bullet list",columns:"Two or three columns",cards:"Icon cards",
