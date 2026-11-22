@@ -37,7 +37,7 @@
   function send(type,item){
     if(!token())return;
     type=String(type||"Other");
-    Q.push({fields:{fld0ObQAtMC95udfA:type,fldHNSQa1SrMwxLcv:"@@P@@: "+type,fldNTLcXu7QNgdrt4:DEV,fldZguHPDgk2cAAX0:String(item||"").slice(0,200),fldbIftPG1axszSBJ:"@@P@@"}});
+    Q.push({fields:{fld0ObQAtMC95udfA:type,fldHNSQa1SrMwxLcv:"@@P@@: "+type,fldNTLcXu7QNgdrt4:DEV,fldZguHPDgk2cAAX0:String(item||"").slice(0,200),"@@PF@@":1}});   /* Make fills in who it was from the private link */
     if(Q.length>=10)flush();else if(!timer)timer=setTimeout(flush,60000);
   }
   var seen={};
