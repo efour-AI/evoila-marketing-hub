@@ -169,6 +169,10 @@ A personal LinkedIn post can be a video (the vertical talking-bubble videos made
 1. In **LinkedIn Posts - Personal**, add a row like any other post (Post Title Preference, Post Copy, Author / Profile,
    Date Posted, First Comment URL) with Status = Pending Marketing Review, and drop the MP4 into the **Video** field.
    Leave Image empty. Keep the file under about 200 MB (a 30 s 1080x1920 render is about 3 MB).
+   Easier: open the post on the marketing review page (admin link) and press **Add a video** under the preview. It takes
+   an MP4 up to 3.5 MB, sends it base64 to the Author Desk API (`a=video`, admin only, route modules 230-232: clear the
+   Video field, upload the attachment, respond), then reloads the post. Bigger files go into Airtable by hand. The hub's
+   post list also reads the Video field (module 104, fields[17]).
 2. The marketing review page and the author's review page play the video in the LinkedIn preview, tagged "Video post";
    the queue strip shows "Video" instead of a thumbnail, and the Create image button is hidden. The list view and the
    hub's post list show it too. No Make change was needed for this: the Author Desk API already returns every field.
