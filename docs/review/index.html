@@ -55,6 +55,8 @@ main{padding:16px}
 .licopy.clamp{max-height:9.2em;overflow:hidden;position:relative}
 .more{border:0;background:none;color:var(--muted);font:inherit;font-size:13.5px;padding:0 14px 10px;cursor:pointer}
 .liimg{display:block;width:100%;background:var(--soft)}
+video.liimg{aspect-ratio:9/16;max-height:78vh;object-fit:contain;background:#14082e}
+.chipq .ph.vid{background:#14082e;color:#fff}
 .liimg.none{aspect-ratio:1.91/1;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .imgbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line,#e6e1dc)}
 .imgbar .btn{margin:0}.imgbar span{color:var(--muted);font-size:13px}
@@ -181,6 +183,7 @@ function title(it){return it.kind==="post"?(it.f["Post Title Preference"]||"Unti
 function copyOf(it){return it.kind==="post"?(it.f["Post Copy"]||""):(it.f["Article Copy"]||"");}
 function dateOf(it){return it.kind==="post"?it.f["Date Posted"]:it.f["Scheduled Date"];}
 function att(it){let a=it.f.Image;if(!a)for(const k in it.f){const v=it.f[k];if(Array.isArray(v)&&v[0]&&v[0].url&&/^image\//.test(v[0].type||"")){a=v;break;}}return(a||[])[0]||null;}
+function vidOf(it){const a=it.f.Video;const x=Array.isArray(a)&&a.find(v=>v&&v.url&&/^video\//.test(v.type||"video/"));return x||null;}
 function imgOf(it){const x=att(it);return x?((x.thumbnails&&x.thumbnails.large&&x.thumbnails.large.url)||x.url):null;}
 function thumbOf(it){const x=att(it);return x?((x.thumbnails&&x.thumbnails.large&&x.thumbnails.large.url)||x.url):null;}
 const byDate=(a,b)=>String(dateOf(a)||"9999").localeCompare(String(dateOf(b)||"9999"));
@@ -227,7 +230,7 @@ function drawStrip(items){
   const s=$("#strip");s.innerHTML="";if(items.length<2)return;
   s.appendChild(el("div","qh",items.filter(i=>!doneIds.has(i.id)).length+" in this queue"));
   items.forEach((it,i)=>{const b=el("button","chipq"+(i===idx?" on":"")+(doneIds.has(it.id)?" done":""));b.type="button";
-    const ph=el("div","ph");const th=thumbOf(it);if(th)ph.style.backgroundImage="url('"+th+"')";else ph.textContent=it.kind==="article"?"Article":"No image";
+    const ph=el("div","ph");const th=thumbOf(it);if(vidOf(it)){ph.classList.add("vid");ph.textContent="▶ Video";}else if(th)ph.style.backgroundImage="url('"+th+"')";else ph.textContent=it.kind==="article"?"Article":"No image";
     const tx=el("div","tx");tx.append(el("div","t",title(it)),el("div","d",(admin?first(it.f["Author / Profile"])+" · ":"")+(dateOf(it)?fmt(dateOf(it),{month:"short",day:"numeric"}):"no date")));
     b.append(ph,tx);b.onclick=()=>{idx=i;flash("");draw();};s.appendChild(b);});
   const on=s.querySelector(".chipq.on");if(on)on.scrollIntoView({block:"nearest"});
@@ -272,10 +275,13 @@ function preview(it){
   if(txt.length>420||txt.split("\n").length>7){body.classList.add("clamp");more=el("button","more","…see more");more.type="button";more.onclick=()=>{body.classList.toggle("clamp");more.textContent=body.classList.contains("clamp")?"…see more":"see less";};c.appendChild(more);}
   editor=el("textarea","edit hidden");editor.value=copyOf(it);editor.setAttribute("aria-label","Edit the post text");c.appendChild(editor);
   editor.oninput=()=>{body.textContent=editor.value;};
-  const src=imgOf(it);
-  if(src){const i=document.createElement("img");i.className="liimg";i.alt="Post image";i.src=src;c.appendChild(i);}
+  const vid=it.kind==="post"?vidOf(it):null;
+  const src=vid?null:imgOf(it);
+  if(vid){const v=document.createElement("video");v.className="liimg";v.controls=true;v.playsInline=true;v.preload="metadata";v.setAttribute("aria-label","Post video");v.src=vid.url+"#t=0.1";c.appendChild(v);
+    v.onerror=()=>{if(!window._vidRetried){window._vidRetried=true;flash("The video link expired. Refreshing…","ok");loadAll();}};}
+  else if(src){const i=document.createElement("img");i.className="liimg";i.alt="Post image";i.src=src;c.appendChild(i);}
   else if(it.kind==="post"){c.appendChild(el("div","liimg none","No image attached yet"));}
-  if(it.kind==="post"&&copyOf(it))c.appendChild(imageBar(it,!!src));
+  if(it.kind==="post"&&copyOf(it)&&!vid)c.appendChild(imageBar(it,!!src));
   if(it.kind==="post"){const f=el("div","lifoot");["Like","Comment","Repost","Send"].forEach(x=>f.appendChild(el("span",null,x)));c.appendChild(f);}
   c._body=body;c._more=more;return c;
 }
@@ -346,7 +352,9 @@ function panel(it){
   }else tag(f.Status||(f["Generate Copy"]?"Drafting from bullets":""),f.Status==="Changes Requested"?"warn":"");
   const past=dateOf(it)&&Date.parse(dateOf(it))<Date.now()-864e5;
   if(dateOf(it)&&!f["Self-serve"])tag((past?"Date passed: ":"Goes out ")+fmt(dateOf(it),{month:"short",day:"numeric"}),past?"warn":"ok");
+  if(it.kind==="post"&&vidOf(it))tag("Video post");
   p.appendChild(kv);
+  if(it.kind==="post"&&vidOf(it))p.appendChild(el("p","hint","This post is a video. Watch it on the left with the sound on, then approve the video and its text together, or send notes back."));
   if(past&&it.kind==="post"&&!f["Self-serve"])p.appendChild(el("p","hint","The scheduled date has passed. If timing matters, pick a new date with Hold below before you approve, or tell marketing in Ask for changes."));
 
   if(!admin&&f.Status==="Marketing Approved")authorActions(p,it);

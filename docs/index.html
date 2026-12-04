@@ -994,7 +994,7 @@ function linkedin(){
       card.appendChild(el("div","grp","Needs "+(a===me?"your":first(a)+"'s")+" approval"));
       wait.forEach(p=>{
         const r=el(can?"a":"div","pr"+(can?" go":""));if(can){r.href=BASE+"review/?p="+p.id;r.onclick=()=>track("Other","Open post review");}
-        const th=el("div","th");const src=att(p);if(src)th.style.backgroundImage="url('"+src+"')";else th.textContent="No image";
+        const th=el("div","th");const src=att(p);if(p.Video&&p.Video[0])th.textContent="▶ Video";else if(src)th.style.backgroundImage="url('"+src+"')";else th.textContent="No image";
         const tx=el("div","tx");tx.appendChild(el("b",null,p["Post Title Preference"]||"Untitled post"));
         const d=p["Status changed"]?Math.floor((Date.now()-Date.parse(p["Status changed"]))/864e5):null;
         const rem=p["Reminders sent"]?("reminded "+p["Reminders sent"]+(p["Reminders sent"]>1?" times":" time")):"no reminders yet";

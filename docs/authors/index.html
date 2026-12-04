@@ -126,7 +126,9 @@ function card(rec,kind){
   const title=isPost?(f["Post Title Preference"]||"Untitled post"):(f.Title||"Untitled article");
   c.appendChild(el("div","title",title));
   const img=isPost&&f.Image&&f.Image[0];
-  if(img){const i=document.createElement("img");i.className="thumb";i.alt="Post image";i.loading="lazy";i.src=(img.thumbnails&&img.thumbnails.large&&img.thumbnails.large.url)||img.url;c.appendChild(i);}
+  const vid=isPost&&Array.isArray(f.Video)&&f.Video.find(v=>v&&v.url&&/^video\//.test(v.type||"video/"));
+  if(vid){const v=document.createElement("video");v.className="thumb";v.controls=true;v.playsInline=true;v.preload="metadata";v.src=vid.url+"#t=0.1";v.style.aspectRatio="9/16";v.style.maxHeight="70vh";v.style.background="#14082e";c.appendChild(v);}
+  else if(img){const i=document.createElement("img");i.className="thumb";i.alt="Post image";i.loading="lazy";i.src=(img.thumbnails&&img.thumbnails.large&&img.thumbnails.large.url)||img.url;c.appendChild(i);}
   const copyText=isPost?(f["Post Copy"]||""):(f["Article Copy"]||"");
   if(g==="wait"){
     c.appendChild(el("label",null,"Copy (edit anything you want changed)"));
@@ -194,7 +196,9 @@ function mcard(rec,kind){
   c.appendChild(top);
   c.appendChild(el("div","title",isPost?(f["Post Title Preference"]||"Untitled post"):(f.Title||"Untitled article")));
   const img=isPost&&f.Image&&f.Image[0];
-  if(img){const i=document.createElement("img");i.className="thumb";i.alt="Post image";i.loading="lazy";i.src=(img.thumbnails&&img.thumbnails.large&&img.thumbnails.large.url)||img.url;c.appendChild(i);}
+  const vid=isPost&&Array.isArray(f.Video)&&f.Video.find(v=>v&&v.url&&/^video\//.test(v.type||"video/"));
+  if(vid){const v=document.createElement("video");v.className="thumb";v.controls=true;v.playsInline=true;v.preload="metadata";v.src=vid.url+"#t=0.1";v.style.aspectRatio="9/16";v.style.maxHeight="70vh";v.style.background="#14082e";c.appendChild(v);}
+  else if(img){const i=document.createElement("img");i.className="thumb";i.alt="Post image";i.loading="lazy";i.src=(img.thumbnails&&img.thumbnails.large&&img.thumbnails.large.url)||img.url;c.appendChild(i);}
   if(f["Author Change Notes"]){const d=document.createElement("details");d.appendChild(el("summary",null,"Notes on this "+(isPost?"post":"article")));d.appendChild(el("pre","view",f["Author Change Notes"]));c.appendChild(d);}
   const copyText=isPost?(f["Post Copy"]||""):(f["Article Copy"]||"");
   if(!copyText&&isPost&&f["Bullets on the topic"]){c.appendChild(el("div","meta","Still drafting from the author's bullets:"));c.appendChild(el("pre","view",f["Bullets on the topic"]));return c;}
