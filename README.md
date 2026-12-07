@@ -181,3 +181,33 @@ A personal LinkedIn post can be a video (the vertical talking-bubble videos made
 4. Posting: Make scenario "evoila Personal LI Posting" (4877327) has a video route per author ("<name> - video",
    LinkedIn "Create a User Video Post", upload by link from the Airtable attachment). Each image route skips rows that
    have a Video. "Post it now" on self-serve posts still needs an Image, so video posts go out on their scheduled date.
+
+## Animated videos (docs/review, video_jobs.py, video/)
+
+The hub makes the talking-bubble videos itself (the look Kevin approved on Tom's video, 2026-12-03: round speaker
+bubble, word-by-word captions, evoila tech scenes, "Message me on LinkedIn" end card). Glen, Mark, Andrew and Tom's
+posts only.
+
+1. The speaker records the script on their phone (upright, 20 to 60 seconds, ending with the ask).
+2. On the review page (marketing, or the author on their own post) the **Animated video** box under the preview takes
+   the script and the recording. The recording goes up in 3 MB parts (`rec_<upload>_<part>_of_<n>.bin`) to Make
+   scenario "evoila Hub Video Recording" (`VRECHOOK` in docs/review), which checks the link and adds each part to the
+   post's **Video Recording** field. A whole MP4/MOV dropped into Video Recording in Airtable works too.
+3. The page then calls the Airtable automation **Post video: animate it** (`AVHOOK`), which checks the link, saves the
+   script in **Video Script**, notes "Animating the video…" in Self-serve note and fires `render-video`.
+4. `.github/workflows/render-video.yml` runs `video_jobs.py`: joins the newest complete upload, turns it upright and
+   evens the voice (-14 LUFS), transcribes it word by word with faster-whisper (the script fixes the spelling of
+   VCF, vSAN, evoila.com/us...), trims the dead air, finds the face, has Claude plan 3 to 5 scenes on the spoken words
+   (templates stack, query, graph, pipeline, cta; every time and label is checked before drawing; if Claude fails a
+   simple graph + end card plan is used), renders 1080x1920 with `video/render_ev.py` (about a minute), keeps it under
+   4.8 MB and puts it in **Video**. The plan is saved in **Video Plan**; older uploads are removed from Video Recording.
+   Self-serve note says "Video ready <date>" or "The video couldn't be made: <reason>".
+5. The review page shows the new video in the preview. From there it is a normal video post (see Video posts above).
+
+Re-render: "Animate this recording" reuses Video Plan when it was made from the same recording, so a hand edit to
+Video Plan in Airtable changes the scenes without planning again; tick "Plan new scenes" to plan from scratch. By hand:
+Actions tab, "Render animated video", record ID and replan 0 or 1.
+
+To change the look, edit `video/render_ev.py` (the evoila section at the bottom). Check stills locally with
+`python video/render_ev.py frames job.json 2 6 10`. Needs ffmpeg, pillow, numpy and opencv-python-headless 4.x
+(OpenCV 5 dropped the face detector this uses).

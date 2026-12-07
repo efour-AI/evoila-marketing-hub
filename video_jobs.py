@@ -167,6 +167,10 @@ def merge_url(words):
 
 def fix_spelling(words, script):
     """Where the speaker said the script's words, show the script's spelling (VCF, vSAN, evoila...)."""
+    for w in words:   # "evoiler", "evoyla": Whisper doesn't know the name
+        k = norm(w["word"])
+        if k[:1] in ("e", "i") and k != "evoila" and difflib.SequenceMatcher(a=k[:7], b="evoila").ratio() >= 0.75:
+            w["word"] = re.sub(r"^[A-Za-z]+", "evoila", w["word"])
     words = merge_url(words)
     for w in words:
         k = norm(w["word"])
@@ -212,7 +216,7 @@ Scene templates (use only these; each has start and end in seconds of the video)
 - graph: a network of capabilities; one lights up and a trace runs to the problem it solves.
   {"template":"graph","start","end","pick_label":"<=30 chars","goal_label":"<=40 chars","at_pick":<s after start>,"at_goal":<s after start>}
 - pipeline: 2 to 4 stages that go green one by one on their spoken words.
-  {"template":"pipeline","start","end","title":"<=30 chars","stages":["One|two words", ...],"at":[<s after start for each stage>]}
+  {"template":"pipeline","start","end","title":"<=30 chars","stages":["Line one|line two", ...] (each line <=14 chars),"at":[<s after start for each stage>]}
 - cta: the end card, always last. {"template":"cta","start","end","line":"<=26 chars","url":"evoila.com/us"}
 
 Rules:
@@ -254,6 +258,16 @@ def clean_text(v, n):
     t = str(v or "").replace("—", ", ").replace("–", "-").replace("Evoila", "evoila").replace("EVOILA", "evoila")
     t = re.sub(r"\s+", " ", t).strip()
     return t[:n]
+
+
+def short(t, n):
+    """Whole words up to n characters (a stage label line has room for about 14)."""
+    out = ""
+    for w in t.split():
+        if len((out + " " + w).strip()) > n:
+            break
+        out = (out + " " + w).strip()
+    return out or t[:n]
 
 
 def num(v, d):
@@ -302,7 +316,8 @@ def check_plan(raw, duration, author):
             o.update(pick=6, goal=13, at_pick=ap, at_goal=max(ag, ap + 0.6) if ap + 0.6 < L - 0.4 else ag,
                      pick_label=clean_text(s.get("pick_label"), 30), goal_label=clean_text(s.get("goal_label"), 40))
         elif t == "pipeline":
-            stages = [clean_text(x, 26) for x in (s.get("stages") or []) if str(x).strip()][:4]
+            stages = ["|".join(short(part, 14) for part in clean_text(x, 40).split("|")[:2])
+                      for x in (s.get("stages") or []) if str(x).strip()][:4]
             if len(stages) < 2:
                 continue
             ats = list(s.get("at") or [])
