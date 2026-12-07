@@ -243,7 +243,6 @@ def ask_plan(words, duration, script, copy, author):
            + (f"SCRIPT THEY READ:\n{script}\n\n" if script else "")
            + (f"THE LINKEDIN POST THIS VIDEO GOES WITH:\n{copy[:3000]}\n" if copy else ""))
     resp = ai_steps._call({"model": ai_steps.MODEL, "max_tokens": 4000, "system": PLAN_RULES, "tools": [PLAN_TOOL],
-                           "tool_choice": {"type": "tool", "name": "plan"},
                            "messages": [{"role": "user", "content": msg}]}, timeout=180)
     for b in resp.get("content", []):
         if b.get("type") == "tool_use":

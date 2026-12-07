@@ -323,6 +323,9 @@ function videoBar(it,has){
    then the Airtable automation "Post video: animate it" starts the render-video job, which puts the finished
    talking-bubble video in Video. README "Animated videos". */
 const AVHOOK="https://hooks.airtable.com/workflows/v1/genericWebhook/appYVahdfC3gbtArV/wflprTL2b4WTxMgAa/wtr454SDz9jJYKI5o";
+/* Make scenario "evoila Hub Video Recording": takes one part, checks the link (marketing, or the post's author) and
+   adds it to Video Recording. */
+const VRECHOOK="VRECHOOK_URL";
 const ROLES={"Glen Tindal":1,"Mark Maisano":1,"Andrew Hald":1,"Tom MacKay":1};
 const PART=3*1024*1024,RECMAX=300*1024*1024;
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
@@ -375,7 +378,7 @@ function animateBox(it,hasVid){
       for(let i=0;i<parts;i++){
         st.textContent="Uploading the recording: "+Math.round(i/parts*100)+"%";fill.style.width=(i/parts*100)+"%";
         const b64=await blobB64(file.slice(i*PART,(i+1)*PART));let ok=false;
-        for(let t=0;t<3&&!ok;t++){try{await call({a:"vrec",id:it.id,file:b64,fileName:"rec_"+key+"_"+i+"_of_"+parts+".bin"});ok=true;}
+        for(let t=0;t<3&&!ok;t++){try{await call({a:"vrec",id:it.id,file:b64,fileName:"rec_"+key+"_"+i+"_of_"+parts+".bin"},VRECHOOK);ok=true;}
           catch(e){if(e.message==="auth")throw e;await pause(3000*(t+1));}}
         if(!ok)throw new Error("part");
       }
