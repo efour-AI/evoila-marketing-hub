@@ -1,0 +1,58 @@
+name: TEMP video job test (remove before merge)
+on:
+  push:
+    branches: [video-animate]
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      RECORD_ID: recNSVRcm1eBULAUx
+      REPLAN: "1"
+      WHISPER_MODEL: small.en
+    steps:
+      - uses: actions/checkout@v4
+      - name: "Capture the webhook sample for the Post video automation (it is off, nothing runs)"
+        run: |
+          curl -s -m 20 -X POST "https://hooks.airtable.com/workflows/v1/genericWebhook/appYVahdfC3gbtArV/wflprTL2b4WTxMgAa/wtr454SDz9jJYKI5o" \
+            --data-urlencode "t=sample" --data-urlencode "id=recNSVRcm1eBULAUx" --data-urlencode "dev=desktop" \
+            --data-urlencode "script=sample script" --data-urlencode "replan=0"; echo
+      - name: ffmpeg and a voice
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg espeak-ng > /dev/null
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-small-en-v1
+      - run: pip install -q pillow numpy "opencv-python-headless>=4.8,<5" "faster-whisper>=1.1,<2"
+      - name: Make a test recording and upload it in two parts
+        env:
+          AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
+        run: |
+          mkdir -p /tmp/t && cd /tmp/t
+          espeak-ng -s 150 -w voice.wav "Most VCF upgrades stall before they start, because nobody knows what the current estate really looks like. A readiness assessment fixes that in two weeks. We map every cluster, check hardware against the compatibility list, and flag the licensing questions your CFO will ask. Then you get a plan with three phases: fix, upgrade, and optimize. If your team is staring at VCF 9 and not sure where to begin, message me here or visit evoila dot com slash us."
+          ffmpeg -v error -y -loop 1 -i $GITHUB_WORKSPACE/docs/img/tom-mackay.jpg -i voice.wav -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920" -r 30 -c:v libx264 -tune stillimage -crf 28 -pix_fmt yuv420p -c:a aac -shortest -metadata:s:v rotate=0 test.mov
+          ls -la test.mov
+          cd $GITHUB_WORKSPACE && python - <<'PY'
+          import os, time, hub_jobs as H
+          raw = open('/tmp/t/test.mov','rb').read(); half = len(raw)//2
+          key = __import__('numpy').base_repr(int(time.time()*1000), 36).lower()
+          for i, chunk in enumerate((raw[:half], raw[half:])):
+              p = f'/tmp/t/rec_{key}_{i}_of_2.bin'; open(p,'wb').write(chunk)
+              H.upload_attachment(H.REC, 'fldHhEDXUp0CQn43i', p, 'application/octet-stream')
+          print('uploaded 2 parts')
+          PY
+      - name: Render
+        env:
+          AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python video_jobs.py
+      - name: Re-render with the saved plan
+        env:
+          AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          REPLAN: "0"
+        run: python video_jobs.py
