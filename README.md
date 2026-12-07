@@ -189,10 +189,11 @@ bubble, word-by-word captions, evoila tech scenes, "Message me on LinkedIn" end 
 posts only.
 
 1. The speaker records the script on their phone (upright, 20 to 60 seconds, ending with the ask).
-2. On the review page (marketing, or the author on their own post) the **Animated video** box under the preview takes
-   the script and the recording. The recording goes up in 3 MB parts (`rec_<upload>_<part>_of_<n>.bin`) to Make
-   scenario "evoila Hub Video Recording" (`VRECHOOK` in docs/review), which checks the link and adds each part to the
-   post's **Video Recording** field. A whole MP4/MOV dropped into Video Recording in Airtable works too.
+2. The recording goes on the post's **Video Recording** field. Today (no Make, Kevin 2026-12-07): marketing drops the
+   phone video into that field in Airtable (the review page links to the row). Optional later: set `VRECHOOK` in
+   docs/review to a Make webhook that adds 3 MB parts (`rec_<upload>_<part>_of_<n>.bin`) to Video Recording, and the
+   **Animated video** box shows an upload button too (blueprint in the project files; costs about 4 Make operations
+   per 3 MB).
 3. The page then calls the Airtable automation **Post video: animate it** (`AVHOOK`), which checks the link, saves the
    script in **Video Script**, notes "Animating the video…" in Self-serve note and fires `render-video`.
 4. `.github/workflows/render-video.yml` runs `video_jobs.py`: joins the newest complete upload, turns it upright and

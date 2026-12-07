@@ -352,8 +352,11 @@ function animateBox(it,hasVid){
   const chk=el("label","chk");const cb=document.createElement("input");cb.type="checkbox";chk.append(cb,document.createTextNode("Plan new scenes (otherwise the current scenes are kept)"));
   const bar=el("div","bar hidden");const fill=document.createElement("i");bar.appendChild(fill);
   const st=el("p","st","");
-  box.append(inp,up);
-  if(rec){box.appendChild(again);if(f["Video Plan"])box.appendChild(chk);
+  if(VRECHOOK.startsWith("https://"))box.append(inp,up);
+  else if(admin){const a=el("a",null,"Open this post in Airtable");a.href="https://airtable.com/appYVahdfC3gbtArV/tblchftgrc7MkquoD/"+it.id;a.target="_blank";a.rel="noopener";
+    const h=el("p","hint","To add a recording: ");h.append(a,document.createTextNode(", drop the phone video into Video Recording, then come back and press the button below. No Make operations are used."));box.appendChild(h);}
+  else if(!rec){box.appendChild(el("p","hint","Send your recording to marketing; once it's on the post you can animate it here."));}
+  if(rec||!VRECHOOK.startsWith("https://")){if(!rec){again.disabled=true;}box.appendChild(again);if(f["Video Plan"])box.appendChild(chk);
     st.textContent="Recording on file"+(rec.when?" from "+rec.when.toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"")+(rec.size?" ("+(rec.size/1048576).toFixed(0)+" MB)":"")+".";}
   const n=String(f["Self-serve note"]||"");
   if(/^Animating the video/.test(n)){st.textContent=n;}
