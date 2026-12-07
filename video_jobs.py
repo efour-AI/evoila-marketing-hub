@@ -405,7 +405,7 @@ def run():
             plan = check_plan(ask_plan(words, duration, script, copy, author), duration, author)
             print(f"planned {len(plan['scenes'])} scenes")
         except Exception as e:
-            print("planning failed, simple plan used:", type(e).__name__)
+            print("planning failed, simple plan used:", type(e).__name__, str(e)[:200])
             plan = fallback_plan(words, duration, author)
 
     note("Animating the video: drawing it (about 3 minutes)…")
