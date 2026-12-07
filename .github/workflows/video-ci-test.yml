@@ -62,6 +62,8 @@ jobs:
           f=$(ls work/video/tom_*.mp4 | grep -v _small | head -1); echo "$f"
           ffmpeg -v error -y -i "$f" -vf "fps=1/5,scale=360:640,tile=6x1" -frames:v 1 sheet.jpg
           cp "$f" test_video.mp4
+          ffmpeg -v error -y -i "$f" -vf "fps=1/4,scale=270:480,tile=8x1" -frames:v 1 -q:v 6 small.jpg
+          echo "SHEET_START"; base64 -w0 small.jpg; echo; echo "SHEET_END"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
