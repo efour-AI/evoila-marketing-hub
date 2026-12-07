@@ -129,7 +129,12 @@ def transcribe(path, script):
 
     model = WhisperModel(os.environ.get("WHISPER_MODEL") or "small.en", device="cpu", compute_type="int8")
     prompt = PROMPT_WORDS + (" " + " ".join(tokens(script)[:120]) if script else "")
-    segs, _ = model.transcribe(path, language="en", word_timestamps=True, vad_filter=True, initial_prompt=prompt,
+    # Decode with ffmpeg ourselves: newer PyAV releases broke faster-whisper's own decoder (metadata_errors).
+    import numpy as np
+    pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                         stdout=subprocess.PIPE, check=True).stdout
+    audio = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768.0
+    segs, _ = model.transcribe(audio, language="en", word_timestamps=True, vad_filter=True, initial_prompt=prompt,
                                condition_on_previous_text=False)
     words = []
     for s in segs:
