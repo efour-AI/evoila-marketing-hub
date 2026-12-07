@@ -56,3 +56,16 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           REPLAN: "0"
         run: python video_jobs.py
+      - name: Contact sheet of the test video
+        if: always()
+        run: |
+          f=$(ls work/video/tom_*.mp4 | grep -v _small | head -1); echo "$f"
+          ffmpeg -v error -y -i "$f" -vf "fps=1/5,scale=360:640,tile=6x1" -frames:v 1 sheet.jpg
+          cp "$f" test_video.mp4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-video
+          path: |
+            sheet.jpg
+            test_video.mp4
