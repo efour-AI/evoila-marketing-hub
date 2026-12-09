@@ -1306,12 +1306,15 @@ function stocks(){
       const w=el("span");w.appendChild(document.createTextNode(first(n)));if(jab)w.appendChild(el("span","jab","“"+jab.Message+"” "+first(jab.From)));d.appendChild(w);return d;};
     const allWeeks=[...new Set(STK.map(p=>p["Week of"]))].sort();
     const weeks=allWeeks.filter(w=>stkClose(w)<=Date.now()||STK.some(p=>p["Week of"]===w&&p["Start price"]!=null));   /* started weeks */
-    const nextW=stkNextWeek();
+    /* late entry: Glen and Julie joined after the Dec 9 close, so they can still enter the week of Dec 9 (priced at that 3:00 PM close)
+       until midnight Central that night. Make "evoila Hub Stock Pick Entry" puts their picks in that week on that day. */
+    const late=["Glen Tindal","Julie Tindal"].includes(STK_ME)&&Date.now()<Date.parse("2026-12-10T06:00:00Z");
+    const nextW=late?"2026-12-09":stkNextWeek();
     const isAdmin=STK_ME==="Kevin O'Brien";
     /* ---- add a pick ---- */
     const pb=el("div","pickbox");box.appendChild(pb);
-    const ph=el("div","ph");ph.appendChild(el("b",null,"Your pick for the week of "+fmt(nextW,{month:"short",day:"numeric"})));
-    ph.appendChild(el("span",null,"Locks at the 3:00 PM Central close, Wed "+fmt(nextW,{month:"short",day:"numeric"})+" · runs to 1:00 PM the next Wednesday"));pb.appendChild(ph);
+    const ph=el("div","ph");ph.appendChild(el("b",null,(late?"Late entry: your pick":"Your pick")+" for the week of "+fmt(nextW,{month:"short",day:"numeric"})));
+    ph.appendChild(el("span",null,late?"Open until midnight Central tonight · priced at today's 3:00 PM close · runs to 1:00 PM next Wednesday":"Locks at the 3:00 PM Central close, Wed "+fmt(nextW,{month:"short",day:"numeric"})+" · runs to 1:00 PM the next Wednesday"));pb.appendChild(ph);
     const nextPicks=STK.filter(p=>p["Week of"]===nextW);
     const mine=nextPicks.find(p=>p.Person===STK_ME);
     pb.appendChild(el("p","mine",mine?"":"You haven't picked yet. One stock, any US ticker. You can change it until the close."));
