@@ -1333,7 +1333,7 @@ function stocks(){
         STK.push({Person:j.who,Ticker:j.ticker,"Week of":j.week,Status:"Waiting for start price",Source:"Hub"});
         track("stock pick",j.ticker);flash((j.who===STK_ME?"You're in with ":first(j.who)+" is in with ")+j.ticker+" for the week of "+fmt(j.week,{month:"short",day:"numeric"})+".","ok",true);fill();}
       catch(x){sb.disabled=false;sb.textContent=mine?"Change pick":"Lock in pick";flash("That didn't save. Try again in a minute.","err",true);}};
-    const ros=el("div","roster");STK_PEOPLE.forEach(n=>{const p=nextPicks.find(x=>x.Person===n);if(!p&&!STK.some(x=>x.Person===n))return;
+    const ros=el("div","roster");STK_PEOPLE.forEach(n=>{const p=nextPicks.find(x=>x.Person===n);   /* everyone in the contest gets a slot, even before their first pick */
       const show=p&&(n===STK_ME||isAdmin);ros.appendChild(el("span",p?"in":"",first(n)+(p?(show?" · "+p.Ticker:" ✓"):" · not in yet")));});
     if(ros.childNodes.length){pb.appendChild(ros);pb.appendChild(el("p","measure","Everyone else's pick stays hidden until the close."));pb.lastChild.style.margin="6px 0 0";}
     if(!weeks.length){box.appendChild(el("div","empty","No weeks have started yet. Picks go live at the Wednesday close."));return;}
@@ -1371,17 +1371,19 @@ function stocks(){
     const stats=people.map(n=>{const h=hist[n].filter(x=>x.r!=null&&x.p);const pot=h.length?h[h.length-1].pot:100;let best=null;h.forEach(x=>{if(!best||x.r>best.r)best={r:x.r,tk:x.p.Ticker};});
       const wins=weeks.filter(w=>{if(!done(w))return false;const top=SP.filter(x=>x["Week of"]===w&&ret(x)!=null).sort((a,b)=>ret(b)-ret(a))[0];return top&&top.Person===n;}).length;
       return {n,pot,wk:h.length,best,wins};}).filter(x=>x.wk).sort((a,b)=>b.pot-a.pot);
+    /* players with no started pick yet still get a row at the bottom: $100 waiting in cash */
+    STK_PEOPLE.filter(n=>!stats.some(x=>x.n===n)).forEach(n=>stats.push({n,pot:100,wk:0,best:null,wins:0,waiting:true}));
     const lcol=el("div");box.appendChild(lcol);
     if(stats.length){
       lcol.appendChild(el("div","grp","Leaderboard · $100 to start, rides every pick (no pick = cash)"));
       const lw=el("div","stkwrap"),lt=el("table","stk");
       lt.innerHTML="<thead><tr><th></th><th>Who</th><th class='r'>$100 is now</th><th class='r'>Total</th><th class='r hide-m'>Weeks won</th><th class='r hide-m'>Best pick</th></tr></thead>";
       const lb=el("tbody");
-      stats.forEach((x,i)=>{const tr=el("tr");if(i===0)tr.className="lead";const r=x.pot/100-1;
-        tr.appendChild(el("td","rank",String(i+1)));const w=el("td");w.appendChild(who(x.n));tr.appendChild(w);
+      stats.forEach((x,i)=>{const tr=el("tr");if(i===0&&!x.waiting)tr.className="lead";const r=x.pot/100-1;
+        tr.appendChild(el("td","rank",x.waiting?"":String(i+1)));const w=el("td");w.appendChild(who(x.n));tr.appendChild(w);
         tr.appendChild(el("td","r "+cls(r),usd(x.pot)));tr.appendChild(el("td","r "+cls(r),pct(r)));
         tr.appendChild(el("td","r hide-m",String(x.wins)+" of "+weeks.filter(done).length));
-        tr.appendChild(el("td","r hide-m",x.best?x.best.tk+" "+pct(x.best.r):"–"));lb.appendChild(tr);});
+        tr.appendChild(el("td","r hide-m",x.best?x.best.tk+" "+pct(x.best.r):x.waiting?"First pick pending":"–"));lb.appendChild(tr);});
       lt.appendChild(lb);lw.appendChild(lt);lcol.appendChild(lw);
       if(isLive)lcol.appendChild(el("p","measure","Includes this week at live prices."));
     }

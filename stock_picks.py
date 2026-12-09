@@ -252,9 +252,7 @@ def send_recap(now=None):
     for f in sorted(new, key=lambda f: f[F["person"]]):
         price = f" at {_usd(f[F['start']])}" if f.get(F["start"]) else ""
         lines_new.append(f"{first(f[F['person']])} · {f[F['ticker']]}{price}")
-    players = [n for n in PEOPLE if any(f[F["person"]] == n for f in picks)] or ["Kevin O'Brien"]
-    if "Kevin O'Brien" not in players:
-        players.append("Kevin O'Brien")
+    players = list(PEOPLE)   # everyone in the contest gets the recap, including anyone who hasn't made a first pick yet
     missing = [first(n) for n in players if not any(f[F["person"]] == n for f in new)]
     nxt = wed + dt.timedelta(days=7)
     winner = ended_s[0] if ended_s else None
