@@ -60,6 +60,15 @@ video.liimg{aspect-ratio:9/16;max-height:78vh;object-fit:contain;background:#140
 .liimg.none{aspect-ratio:1.91/1;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .imgbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line,#e6e1dc)}
 .imgbar .btn{margin:0}.imgbar span{color:var(--muted);font-size:13px}
+.anim{padding:12px 14px;border-top:1px solid var(--line)}
+.anim h3{font-size:14px;margin:0 0 2px}
+.anim textarea.note{min-height:110px;font-size:13.5px}
+.anim .btn{margin:8px 0 0;font-size:14px;padding:10px 12px}
+.anim .st{font-size:13px;color:var(--muted);margin:8px 0 0}
+.anim .st.err{color:var(--bad)}.anim .st.ok{color:var(--ok)}
+.anim .chk{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin:8px 0 0}
+.anim .bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin:8px 0 0}
+.anim .bar i{display:block;height:100%;width:0;background:var(--green);transition:width .3s}
 .lifoot{display:flex;justify-content:space-around;border-top:1px solid var(--line);padding:8px;color:var(--muted);font-size:13px;font-weight:600}
 .edit{width:100%;min-height:340px;border:0;border-top:2px solid var(--indigo);padding:12px 14px;font:inherit;font-size:14.5px;line-height:1.5;color:var(--ink);background:var(--soft);resize:vertical}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;position:sticky;top:12px}
@@ -283,6 +292,7 @@ function preview(it){
   else if(it.kind==="post"){c.appendChild(el("div","liimg none",admin?"No image or video attached yet":"No image attached yet"));}
   if(it.kind==="post"&&copyOf(it)&&!vid)c.appendChild(imageBar(it,!!src));
   if(it.kind==="post"&&admin)c.appendChild(videoBar(it,!!vid));
+  if(it.kind==="post"&&ROLES[it.f["Author / Profile"]]&&(admin||it.f["Author / Profile"]===me))c.appendChild(animateBox(it,!!vid));
   if(it.kind==="post"){const f=el("div","lifoot");["Like","Comment","Repost","Send"].forEach(x=>f.appendChild(el("span",null,x)));c.appendChild(f);}
   c._body=body;c._more=more;return c;
 }
@@ -308,6 +318,93 @@ function videoBar(it,has){
     rd.readAsDataURL(f);
   };
   return bar;
+}
+/* Animated video: the speaker's phone recording goes up in 3 MB parts (Author Desk API a=vrec, to Video Recording),
+   then the Airtable automation "Post video: animate it" starts the render-video job, which puts the finished
+   talking-bubble video in Video. README "Animated videos". */
+const AVHOOK="https://hooks.airtable.com/workflows/v1/genericWebhook/appYVahdfC3gbtArV/wflprTL2b4WTxMgAa/wtr454SDz9jJYKI5o";
+/* Make scenario "evoila Hub Video Recording": takes one part, checks the link (marketing, or the post's author) and
+   adds it to Video Recording. */
+const VRECHOOK="VRECHOOK_URL";
+const ROLES={"Glen Tindal":1,"Mark Maisano":1,"Andrew Hald":1,"Tom MacKay":1};
+const PART=3*1024*1024,RECMAX=300*1024*1024;
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+function blobB64(b){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=()=>no(new Error("read"));r.readAsDataURL(b);});}
+function recordingOf(it){
+  const a=it.f["Video Recording"];if(!Array.isArray(a)||!a.length)return null;
+  const sets={};let whole=null;
+  a.forEach(x=>{const m=/^rec_([0-9a-z]+)_(\d+)_of_(\d+)\.bin$/i.exec(x.filename||"");if(!m){whole=x;return;}
+    const s=sets[m[1]]=sets[m[1]]||{n:+m[3],got:{},size:0};s.got[m[2]]=1;s.size+=x.size||0;});
+  const done=Object.keys(sets).filter(k=>Object.keys(sets[k].got).length===sets[k].n).sort((a,b)=>parseInt(a,36)-parseInt(b,36));
+  if(done.length){const k=done[done.length-1];return{when:new Date(parseInt(k,36)),size:sets[k].size};}
+  return whole?{when:null,size:whole.size||0}:null;
+}
+function animateBox(it,hasVid){
+  const f=it.f,box=el("div","anim");
+  box.appendChild(el("h3",null,"Animated video"));
+  box.appendChild(el("p","hint","Read the script into your phone's camera, held upright, facing a window, 20 to 60 seconds, ending with the ask (message me, evoila.com/us). Upload it here and the hub turns it into a talking-bubble video in the evoila look, with captions and tech scenes timed to your words. It takes about 5 minutes and replaces the video on this post, so you can watch it before anything goes out."));
+  box.appendChild(el("label","l","Script (what you say; it helps the captions spell product names right)"));
+  const sc=el("textarea","note");sc.value=f["Video Script"]||"";sc.placeholder="Paste the script here (optional)";sc.setAttribute("aria-label","Video script");box.appendChild(sc);
+  const rec=recordingOf(it);
+  const inp=document.createElement("input");inp.type="file";inp.accept="video/*,.mov,.mp4,.m4v";inp.className="hidden";inp.setAttribute("aria-label","Choose the recording");
+  const up=el("button","btn"+(rec?"":" primary"),rec?"Upload a new recording and animate it":"Upload the recording and animate it");up.type="button";
+  const again=el("button","btn"+(rec?" primary":""),hasVid&&f["Video Plan"]?"Make the video again from this recording":"Animate this recording");again.type="button";
+  const chk=el("label","chk");const cb=document.createElement("input");cb.type="checkbox";chk.append(cb,document.createTextNode("Plan new scenes (otherwise the current scenes are kept)"));
+  const bar=el("div","bar hidden");const fill=document.createElement("i");bar.appendChild(fill);
+  const st=el("p","st","");
+  if(VRECHOOK.startsWith("https://"))box.append(inp,up);
+  else if(admin){const a=el("a",null,"Open this post in Airtable");a.href="https://airtable.com/appYVahdfC3gbtArV/tblchftgrc7MkquoD/"+it.id;a.target="_blank";a.rel="noopener";
+    const h=el("p","hint","To add a recording: ");h.append(a,document.createTextNode(", drop the phone video into Video Recording, then come back and press the button below. No Make operations are used."));box.appendChild(h);}
+  else if(!rec){box.appendChild(el("p","hint","Send your recording to marketing; once it's on the post you can animate it here."));}
+  if(rec||!VRECHOOK.startsWith("https://")){if(!rec){again.disabled=true;}box.appendChild(again);if(f["Video Plan"])box.appendChild(chk);
+    st.textContent="Recording on file"+(rec.when?" from "+rec.when.toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"")+(rec.size?" ("+(rec.size/1048576).toFixed(0)+" MB)":"")+".";}
+  const n=String(f["Self-serve note"]||"");
+  if(/^Animating the video/.test(n)){st.textContent=n;}
+  else if(/^The video couldn't be made/.test(n)){st.textContent=n;st.className="st err";}
+  box.append(bar,st);
+  const btns=[up,again];
+  const lock=on=>btns.forEach(b=>b.disabled=on);
+  async function start(replan){
+    st.className="st";st.textContent="Starting the video…";
+    await fetch(AVHOOK,{method:"POST",mode:"no-cors",body:new URLSearchParams({t:token,id:it.id,dev:DEV,script:sc.value.trim(),replan:replan?"1":"0"})});
+    st.textContent="Making the video. It takes about 5 minutes; you can leave this page and come back.";
+    watchVideo(it,st,Date.now(),lock);
+  }
+  up.onclick=()=>inp.click();
+  inp.onchange=async()=>{
+    const file=inp.files&&inp.files[0];inp.value="";if(!file)return;
+    if(!/^video\//.test(file.type||"")&&!/\.(mov|mp4|m4v)$/i.test(file.name)){flash("That isn't a video file. Pick the recording from your phone.","err");return;}
+    if(file.size>RECMAX){flash("That recording is "+(file.size/1048576).toFixed(0)+" MB. Keep it under a minute (most phones make about 60 to 120 MB a minute), or record at 1080p instead of 4K.","err");return;}
+    lock(true);bar.classList.remove("hidden");st.className="st";
+    const key=Date.now().toString(36),parts=Math.max(1,Math.ceil(file.size/PART));
+    try{
+      for(let i=0;i<parts;i++){
+        st.textContent="Uploading the recording: "+Math.round(i/parts*100)+"%";fill.style.width=(i/parts*100)+"%";
+        const b64=await blobB64(file.slice(i*PART,(i+1)*PART));let ok=false;
+        for(let t=0;t<3&&!ok;t++){try{await call({a:"vrec",id:it.id,file:b64,fileName:"rec_"+key+"_"+i+"_of_"+parts+".bin"},VRECHOOK);ok=true;}
+          catch(e){if(e.message==="auth")throw e;await pause(3000*(t+1));}}
+        if(!ok)throw new Error("part");
+      }
+      fill.style.width="100%";await start(true);
+    }catch(e){if(e.message==="auth")return fail(e);lock(false);bar.classList.add("hidden");st.className="st err";
+      st.textContent="The upload stopped partway. Check your connection and try again; it starts over from the beginning.";}
+  };
+  again.onclick=async()=>{lock(true);try{await start(cb.checked||!f["Video Plan"]);}catch(e){lock(false);st.className="st err";st.textContent="The video didn't start. Try again in a minute, or tell Kevin.";}};
+  return box;
+}
+function watchVideo(it,st,t0,lock){
+  const before=((it.f.Video||[])[0]||{}).id||"";
+  const tick=async()=>{
+    if(Date.now()-t0>15*60e3){st.textContent="Still working on it. Refresh the page in a few minutes.";lock(false);return;}
+    try{const d=await call({a:admin?"mlist":"list"});
+      const x=(d.posts||[]).find(r=>r.id===it.id);const fx=x&&x.fields||{};const v=fx.Video&&fx.Video[0];const n=String(fx["Self-serve note"]||"");
+      if(v&&v.id!==before){Object.assign(it.f,fx);flash("The animated video is on the post. Watch it with the sound on.","ok");want=it.id;draw();return;}
+      if(/^The video couldn't be made/.test(n)&&Date.now()-t0>30e3){st.className="st err";st.textContent=n;lock(false);return;}
+      if(/^Animating the video/.test(n))st.textContent=n;
+    }catch(e){}
+    setTimeout(tick,20000);
+  };
+  setTimeout(tick,30000);
 }
 function imageBar(it,has){
   const bar=el("div","imgbar");const b=el("button","btn"+(has?"":" primary"),has?"Make a new image":"Create image");b.type="button";
