@@ -357,7 +357,7 @@ function animateBox(it,hasVid){
     const h=el("p","hint","To add a recording: ");h.append(a,document.createTextNode(", drop the phone video into Video Recording, then come back and press the button below. No Make operations are used."));box.appendChild(h);}
   else if(!rec){box.appendChild(el("p","hint","Send your recording to marketing; once it's on the post you can animate it here."));}
   if(rec||!VRECHOOK.startsWith("https://")){if(!rec){again.disabled=true;}box.appendChild(again);if(f["Video Plan"])box.appendChild(chk);
-    st.textContent="Recording on file"+(rec.when?" from "+rec.when.toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"")+(rec.size?" ("+(rec.size/1048576).toFixed(0)+" MB)":"")+".";}
+    if(rec)st.textContent="Recording on file"+(rec.when?" from "+rec.when.toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"")+(rec.size?" ("+(rec.size/1048576).toFixed(0)+" MB)":"")+".";}
   const n=String(f["Self-serve note"]||"");
   if(/^Animating the video/.test(n)){st.textContent=n;}
   else if(/^The video couldn't be made/.test(n)){st.textContent=n;st.className="st err";}
