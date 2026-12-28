@@ -82,7 +82,8 @@ field, JSON in the `onepager/copy.json` format). The Current row is what the hub
    their text to fit (down to 6pt) before the fit check fails, and 10-digit phones are formatted.
 
 To ban another word on the one-pager, add it to `onepager/rules.json`. Layout changes are made in
-`template.html` by hand (check with `python onepager/onepager.py --local onepager/copy.json out/`).
+`template.html` by hand (check with `python onepager/onepager.py --local onepager/copy.json out/`). The callout box grows, and the intro
+above it is limited to two lines, when the callout text is over 130 characters.
 
 ## Library item viewer (docs/index.html, library_previews.py)
 

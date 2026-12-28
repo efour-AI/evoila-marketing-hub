@@ -34,6 +34,11 @@ h2{font-weight:500;font-size:10pt;line-height:12pt}
 #callout{left:28.3pt;top:136.8pt;width:318.1pt;height:69pt;border-radius:12pt;background:#a99c91;color:#fff;padding:7pt 8.6pt 0}
 #callout .t{font-size:11pt;line-height:12pt;height:27pt}
 #callout .b{margin-top:7.5pt;height:22pt}
+/* Long callout text (over 130 characters): taller callout, two-line intro. Shorter text keeps the original layout. */
+.longcallout #intro{top:84pt;width:318pt;height:23pt}
+.longcallout #callout{top:110.8pt;height:97.2pt}
+.longcallout #callout .t{height:25pt}
+.longcallout #callout .b{margin-top:5pt;height:54pt}
 
 #statlabel{left:364pt;top:87pt;width:220pt;height:12pt}
 .stat{width:104.5pt;height:47.2pt;border-radius:12pt;padding:5.6pt 9pt 0}
@@ -113,6 +118,7 @@ function shrinkToFit(){document.querySelectorAll("[data-shrink]").forEach(el=>{l
 function render(c){
   $("headline").innerHTML=c.headline.map(md).join("<br>");
   $("intro").innerHTML=md(c.intro);
+  document.body.classList.toggle("longcallout",String(c.callout.text||"").length>130);
   document.querySelector("#callout .t").innerHTML=md(c.callout.headline);
   document.querySelector("#callout .b").innerHTML=md(c.callout.text);
   $("statlabel").innerHTML=md(c.stats_label);
